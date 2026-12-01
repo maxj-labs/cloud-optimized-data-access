@@ -22,6 +22,7 @@ Results are in `results/dmrpp/`; start with `survey/summary.md`.
 | 3. Verify | `python -m dmrpp.verify` | For a file from either step, reads the chunk index a second way, from the file itself, and compares it with the sidecar chunk by chunk. With `--values`, also compares what Hyrax serves with a direct read. | us-west-2 for `s3`; anywhere with `--transport https`, slower |
 | 4. Border | `python -m dmrpp.border` | For the Int16 fault of OPENDAP/hyrax#17. A sidecar is flagged when it has no `dmrpp:version` attribute and has `fullnamepath` attributes, the mark the faulty sidecars share. Where a collection's oldest sidecars are flagged and its newest are not, bisects on start date to the two neighbouring granules where that changes, then checks granules next to the border and spread across each side to see whether it is one step change. | Anywhere, with `EARTHDATA_TOKEN` |
 | 5. Scan | `python -m dmrpp.scan` | The same flag for every sidecar of a collection: lists the S3 prefix and reads the first 8 KB of each sidecar. A count where step 4 is a sample. | us-west-2, with an Earthdata login |
+| 6. Export | `uv run dmrpp/export_scan.py` | Joins a scan's per-collection lists into one typed `sidecars.parquet`, with the summary and a README, in a local directory or an S3 prefix. A standalone script with its own pinned dependencies. | Where the scan's `sidecars/` files are; AWS credentials to upload |
 
 A timestamp says a file was written after its sidecar. Only step 3 says
 whether the sidecar is wrong: a bulk copy rewrites Last-Modified without
@@ -40,6 +41,7 @@ uv run --extra dmrpp python -m dmrpp.verify stale.csv --min-gap-days 1 --values 
 uv run --extra dmrpp python -m dmrpp.verify results/dmrpp/survey/sampled_with_sidecars.csv --provider POCLOUD --out results/dmrpp/verify/podaac.csv
 uv run --extra dmrpp python -m dmrpp.border --int16-findings results/dmrpp/verify/verdicts.csv
 uv run --extra dmrpp python -m dmrpp.scan --int16-findings results/dmrpp/verify/verdicts.csv --out scan
+uv run dmrpp/export_scan.py scan --dest s3://nasa-eodc-public/dmrpp/int16-scan-2026-11-25/
 ```
 
 Each command's `--help` has its options, and for the verifier the meaning
@@ -68,6 +70,7 @@ version's HDF4 decoder; move the pin and the corrections together.
 | `list_collection.py` | Step 2. |
 | `border.py` | Step 4. |
 | `scan.py` | Step 5. |
+| `export_scan.py` | Step 6. |
 | `verify/cli.py` | Step 3's command line, the verdicts, and which granules to pick from a CSV. |
 | `verify/merge.py` | One verdict per granule from several runs. |
 | `verify/granule.py` | One granule: index the file, read the sidecar, compare. |
