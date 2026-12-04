@@ -48,7 +48,8 @@ BLOCKERS = (
     ("H4", 1, "one data type across granules", True),
 )
 
-# (collections, most used first; % of recorded use; % of granules); 6,022 is every array-format collection
+# (collections, most accessed first; % of CMR's access counts; % of granules); 6,022 is every array-format
+# collection. cost.md calls the access counts "recorded use".
 USE = ((100, 44, 10), (500, 75, 36), (1000, 90, 48), (2000, 98, 62), (6022, 100, 100))
 
 
@@ -97,7 +98,7 @@ def blockers(path: Path) -> Path:
 def use(path: Path) -> Path:
     fig, ax = plt.subplots(figsize=(11, 4.4))
     n = [row[0] for row in USE]
-    for column, color, label in ((1, STRONG, "recorded use"), (2, OTHER, "granules")):
+    for column, color, label in ((1, STRONG, "accesses counted by CMR"), (2, OTHER, "granules")):
         share = [row[column] for row in USE]
         ax.plot(n, share, color=color, marker="o", linewidth=2.5)
         for x, y in zip(n[:-1], share[:-1], strict=True):
@@ -108,7 +109,7 @@ def use(path: Path) -> Path:
     ax.minorticks_off()
     ax.set_ylim(0, 112)
     ax.set_yticks((0, 50, 100), ("0%", "50%", "100%"))
-    ax.set_xlabel("collections surveyed, most used first (6,022 is every array-format collection)", color=MUTED)
+    ax.set_xlabel("collections surveyed, most accessed first (6,022 is every array-format collection)", color=MUTED)
     ax.set_ylabel("share covered", color=MUTED)
     _axes_style(ax)
     fig.tight_layout()
