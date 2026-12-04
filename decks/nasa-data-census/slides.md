@@ -61,7 +61,7 @@ The repository's advice to producers: keep chunk shape, data type, codecs and at
 
 ---
 
-# virtual-zarr-coverage names the feature each collection is missing.
+# virtual-zarr-coverage* names the feature each collection is missing.
 
 | Collection | Readiness | Features required |
 |---|---|---|
@@ -73,7 +73,7 @@ The repository's advice to producers: keep chunk shape, data type, codecs and at
 
 <p class="text-sm">The survey parses a sample of granules, opens them in xarray and tries to combine them. For each feature it counts the collections that need it, and the collections for which it is the only thing missing.</p>
 
-<p class="credits">Example output from a small test, not a survey result · <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage">github.com/NASA-IMPACT/virtual-zarr-coverage</a></p>
+<p class="credits">Example output from a small test, not a survey result · <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage">github.com/NASA-IMPACT/virtual-zarr-coverage</a> · * includes changes that are not merged yet</p>
 
 <!--
 Table and caveat: the virtual-zarr-coverage README. Published results are a pilot on a small number of collections.
@@ -90,7 +90,7 @@ Agreement with the score on shared collections: GPM_3IMERGDF is an A, Daymet a D
 
 <p class="text-sm">Use is the access count that CMR publishes for each collection. The 1,000 most-used collections have 90% of the accesses, but less than half of the granules. Covering all 6,022 takes about 26 hours on one machine in us-west-2 and costs about $3, so cost does not force the choice.</p>
 
-<p class="credits">Data: virtual-zarr-coverage, <code>docs/design/cost.md</code> · estimates of 4 December 2026 · redrawn</p>
+<p class="credits">Data: virtual-zarr-coverage*, <code>docs/design/cost.md</code> · estimates of 4 December 2026 · redrawn · * includes changes that are not merged yet</p>
 
 <!--
 docs/design/cost.md, "Axis 1" and "The short version". 9,577 cloud-hosted collections; 6,022 in an array format with at least one granule. Accesses are the access counts in CMR's community-usage-metrics endpoint, by short name and version, summed over the 6,022 collections; collections without a count rank last. cost.md calls this "recorded use". 1,000 of 6,022 is 17%.

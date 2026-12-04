@@ -36,7 +36,9 @@ npm run export     # slides.pdf, needs `npx playwright install chromium` once
 
 The numbers were copied by hand from the two repositories on 4 December 2026:
 EarthDataVirtualizabilityScore at commit `2ff85e8`, and virtual-zarr-coverage
-as of its Earthdata authentication change.
+as of its Earthdata authentication change, which was not merged when the
+deck was written. The two slides that draw on it mark the project's name with
+an asterisk; remove the asterisks and their footnotes once it is merged.
 
 For a number in a figure, edit it at the top of `scripts/figures.py` and run,
 from the repository root:
