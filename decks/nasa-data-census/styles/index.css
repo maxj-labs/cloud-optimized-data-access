@@ -147,92 +147,25 @@
   margin: 0;
 }
 
-/* Bars.vue: one row per bar, the value at the bar's end, a note on the right. */
-.bars {
-  display: grid;
-  gap: 0.3rem;
-  margin-top: 1rem;
-  font-size: 0.85rem;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: var(--bar-label, 3rem) 2fr 3fr;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.bar-label {
-  font-family: var(--vz-mono);
-  font-weight: 600;
-}
-
-.bar-track {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.bar {
-  height: 1.1rem;
-  min-width: 2px;
-  border-radius: 0 4px 4px 0;
-  background: #c9c9d1;
-}
-
-.bar.strong {
-  background: var(--slidev-theme-primary);
-}
-
-.bar-value {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.bar-note {
-  color: var(--vz-muted);
-  line-height: 1.25;
-}
-
 /* Tables sized for a slide. */
 .slidev-layout table {
   font-size: 0.8rem;
   line-height: 1.3;
 }
 
-.slidev-layout th {
-  font-family: var(--vz-mono);
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--vz-muted);
-  text-align: left;
-}
-
 .slidev-layout td,
 .slidev-layout th {
   padding: 0.35rem 0.6rem;
+  text-align: left;
 }
 
-/* A numbered sequence of steps, read left to right. */
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 1.25rem;
+/* Titles are one full sentence, so they are set smaller than the default. */
+.slidev-layout:not(.gradient) h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
 }
 
-.steps .card {
-  font-size: 0.8rem;
-  padding: 0.7rem 0.75rem;
-}
-
-/* A large number above a short label, inside a card. */
-.card .big {
-  display: block;
-  font-size: 1.7rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--slidev-theme-primary);
-  margin-bottom: 0.3rem;
+/* Leaves room under a figure for a sentence or two and the source line. */
+.slidev-layout img.figure {
+  max-height: 300px;
 }

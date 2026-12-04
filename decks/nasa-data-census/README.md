@@ -1,15 +1,18 @@
 # NASA data census deck
 
-"Two surveys of NASA's archive": an overview of two projects that measure
-whether NASA's cloud-hosted collections can be read as virtual Zarr stores,
-written for people planning a census of NASA data. It is a
-[Slidev](https://sli.dev) deck in the same style as `../coda-presentation/`.
+"Two surveys of whether NASA's archive can be virtualized": a five-minute
+overview of two projects, written for people planning a census of NASA data.
+It is a [Slidev](https://sli.dev) deck in the same style as
+`../coda-presentation/`.
 
 - [EarthDataVirtualizabilityScore](https://github.com/alex-s-gardner/EarthDataVirtualizabilityScore)
   grades 86 collections on the layout of their bytes.
 - [virtual-zarr-coverage](https://github.com/NASA-IMPACT/virtual-zarr-coverage)
   surveys every cloud-hosted collection and records which features each one
   requires.
+
+Each slide has a one-sentence title that states its point, one figure or
+table, and a sentence or two under it.
 
 ```sh
 npm ci
@@ -23,28 +26,31 @@ npm run export     # slides.pdf, needs `npx playwright install chromium` once
 | File | What |
 |---|---|
 | `slides.md` | Every slide, with speaker notes in HTML comments. The notes say which file each number comes from. |
-| `styles/index.css` | The look. The first part is a copy of `../coda-presentation/styles/index.css`; the rules for bars, tables and steps are added at the end. |
-| `components/Bars.vue` | A bar chart drawn in HTML from the numbers written in the slide. |
+| `scripts/figures.py` | Draws the three figures. The numbers are written out at the top, each with its source. |
+| `public/figures/` | The figures the script writes. |
+| `styles/index.css` | The look. The first part is a copy of `../coda-presentation/styles/index.css`; the rules at the end size tables, titles and figures. |
+| `components/Figure.vue` | An image from `public/`. A copy of the one in `../coda-presentation/`. |
 | `package.json`, `package-lock.json` | The same dependencies as `../coda-presentation/`. Only the package name differs. |
 
-## Where the numbers come from
+## Changing a number
 
-Every number is typed by hand from one of the two repositories, as they were
-on 4 December 2026:
+The numbers were copied by hand from the two repositories on 4 December 2026:
+EarthDataVirtualizabilityScore at commit `2ff85e8`, and virtual-zarr-coverage
+as of its Earthdata authentication change.
 
-| Source | Read at | Used for |
-|---|---|---|
-| EarthDataVirtualizabilityScore `README.md` and `results/virtualizability.csv` | commit `2ff85e8` | Grade counts, criteria counts, the F and F* rows, the recommendations to producers |
-| virtual-zarr-coverage `README.md` | the Earthdata authentication change, before its merge | The five phases, the example output table |
-| virtual-zarr-coverage `docs/design/cost.md` | the same | Collection counts, shares of use, hours and cost of a run |
-| virtual-zarr-coverage `docs/design/taxonomy.md`, `docs/glossary.md`, `src/vzc/features.py` | the same | Failure categories, feature statuses, snapshots |
+For a number in a figure, edit it at the top of `scripts/figures.py` and run,
+from the repository root:
 
-Neither project's numbers update the deck. After either one publishes new
-results, search `slides.md` for the old value and change the slide text and
-the speaker note together. The two bar charts take their numbers from the
-`:rows` lists in `slides.md`.
+```sh
+uv run python decks/nasa-data-census/scripts/figures.py
+```
 
-The table on the slide "Each collection gets a readiness and a list of
-features" is the example in the virtual-zarr-coverage README. It is from a
-small test and is not a survey result. Replace it when that project
-publishes results for all collections.
+Then change the figure's alt text, the sentence under it and the speaker note
+in `slides.md` to match.
+
+The table on the fourth slide is the example in the virtual-zarr-coverage
+README. It is from a small test and is not a survey result. Replace it when
+that project publishes results for all collections.
+
+To use a screenshot in place of a figure, put the image in `public/figures/`
+and name it in the slide's `<Figure src="figures/...">`.
