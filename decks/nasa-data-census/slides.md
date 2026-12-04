@@ -84,11 +84,11 @@ Agreement with the score on shared collections: GPM_3IMERGDF is an A, Daymet a D
 
 ---
 
-# One in six collections receives 90% of the accesses that CMR counts.
+# Should the survey cover every collection, or only the most used?
 
 <Figure src="figures/use-share.svg" alt="Share covered against collections surveyed, most accessed first. Accesses: 44% at 100 collections, 75% at 500, 90% at 1,000, 98% at 2,000, 100% at 6,022. Granules: 10%, 36%, 48%, 62%, 100%." />
 
-<p class="text-sm">CMR publishes an access count for each collection. The 1,000 most-accessed of the 6,022 cloud-hosted collections in an array format hold 90% of the total and 48% of the granules, so a survey can start there. All 6,022, at five granules each, take about 26 hours on one machine in us-west-2 and cost about $3. Outside AWS the same run downloads about 8 TB.</p>
+<p class="text-sm">Use is the access count that CMR publishes for each collection. The 1,000 most-used collections have 90% of the accesses, but less than half of the granules. Covering all 6,022 takes about 26 hours on one machine in us-west-2 and costs about $3, so cost does not force the choice.</p>
 
 <p class="credits">Data: virtual-zarr-coverage, <code>docs/design/cost.md</code> · estimates of 4 December 2026 · redrawn</p>
 
@@ -96,6 +96,25 @@ Agreement with the score on shared collections: GPM_3IMERGDF is an A, Daymet a D
 docs/design/cost.md, "Axis 1" and "The short version". 9,577 cloud-hosted collections; 6,022 in an array format with at least one granule. Accesses are the access counts in CMR's community-usage-metrics endpoint, by short name and version, summed over the 6,022 collections; collections without a count rank last. cost.md calls this "recorded use". 1,000 of 6,022 is 17%.
 In us-west-2: executor about $2.65, data provider about $0.40. As Lambda functions: about 15 minutes, $3.50.
 Outside AWS: about $740 in data transfer to the data provider, about three weeks.
+-->
+
+---
+
+# If we prioritize by usage, how do we account for NASA's own processing?
+
+<Figure src="figures/top-accessed.svg" alt="The 15 cloud-hosted array collections with the most accesses counted by CMR. Aqua_AIRS_MODIS1km_IND leads with 479,064, then two CrIS-VIIRS collocation indexes at 199,372 and 135,693. Eleven of the fifteen are Level 1 products or collocation index and matchup files. VIIRS geolocation and radiance pairs have nearly equal counts, such as VJ103IMG 76,223 and VJ102IMG 76,023." />
+
+<p class="text-sm">Eleven of the fifteen most-used collections are Level 1 inputs or collocation indexes, the files that other processing reads. They have 24% of all accesses. The counts do not say who made an access. Options: rank within a processing level, or ask for counts of distinct users.</p>
+
+<p class="credits">Data: CMR community usage metrics, 4 December 2026, cloud-hosted collections in an array format · this work</p>
+
+<!--
+The question for the room: if we prioritize on usage data, how do we factor in biases from internal NASA processing?
+What the figure shows: the counts are from CMR's public community-usage-metrics endpoint, joined by short name and version to the 5,893 cloud-hosted collections in an array format with at least one granule (5,409 have a count). Total 5,544,178.
+What it does not show: who accessed anything. That these are pipelines is an inference from the kind of product: index and matchup files exist to be read by other processing, and a geolocation file and its radiance file (VJ103IMG and VJ102IMG, VNP03IMG and VNP02IMG) are counted within 1% of each other, which is what a job that always reads both would produce.
+The eleven sum to 1,330,868, which is 24.0% of the total.
+By processing level, all collections: Level 1 16% of accesses and 19% of granules, Level 2 47% and 50%, Level 3 27% and 28%, Level 4 10% and 2%. Level 4 is the only level used well above its share of granules.
+Three ways to correct for it, none decided: rank within a level; exclude accesses from a mission's own production system, which needs data CMR does not publish; or use distinct users in place of accesses, likewise.
 -->
 
 ---

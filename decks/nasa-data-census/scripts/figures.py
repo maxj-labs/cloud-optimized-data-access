@@ -1,10 +1,12 @@
-"""Draw the deck's three figures from numbers the two projects publish.
+"""Draw the deck's four figures from numbers the two projects publish.
 
     uv run python decks/nasa-data-census/scripts/figures.py
 
 GRADES: the `grade` column of results/virtualizability.csv in EarthDataVirtualizabilityScore (commit 2ff85e8).
 BLOCKERS: the "Failed" column of the table under "Where the blockers fall" in that repository's README.
 USE: the table under "Axis 1: how many collections" in docs/design/cost.md of virtual-zarr-coverage.
+TOP: CMR's public access counts (https://cmr.earthdata.nasa.gov/search/community-usage-metrics, read on
+4 December 2026), joined by short name and version to the cloud-hosted collections in an array format.
 """
 
 from __future__ import annotations
@@ -51,6 +53,26 @@ BLOCKERS = (
 # (collections, most accessed first; % of CMR's access counts; % of granules); 6,022 is every array-format
 # collection. cost.md calls the access counts "recorded use".
 USE = ((100, 44, 10), (500, 75, 36), (1000, 90, 48), (2000, 98, 62), (6022, 100, 100))
+
+# (short name, processing level, access count, whether it is Level 1 or a collocation index or matchup file);
+# the 15 highest counts. The total over all 5,893 collections in the join is 5,544,178.
+TOP = (
+    ("Aqua_AIRS_MODIS1km_IND", "2", 479_064, True),
+    ("J1_CrIS_VIIRS750m_IND", "2", 199_372, True),
+    ("SNPP_CrIS_VIIRS750m_IND", "2", 135_693, True),
+    ("AIRS_CPR_MAT", "2", 81_076, True),
+    ("VJ103IMG", "1A", 76_223, True),
+    ("VJ102IMG", "1B", 76_023, True),
+    ("AIRSM_CPR_MAT", "2", 71_239, True),
+    ("AIRS_CPR_IND", "2", 69_628, True),
+    ("VNP03IMG", "1A", 54_922, True),
+    ("VNP02IMG", "1B", 54_640, True),
+    ("NISAR_L2_GCOV_PROVISIONAL_V1", "2", 37_955, False),
+    ("CLDMSK_L2_VIIRS_NOAA20", "2", 36_846, False),
+    ("CLDMSK_L2_VIIRS_SNPP", "2", 36_766, False),
+    ("AIRS_MDS_IND", "2", 32_988, True),
+    ("MCD43A4", "3", 26_200, False),
+)
 
 
 def _axes_style(ax) -> None:
@@ -118,11 +140,34 @@ def use(path: Path) -> Path:
     return path
 
 
+def top(path: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(11, 6.2))
+    rows = TOP[::-1]
+    colors = [STRONG if machine else OTHER for *_, machine in rows]
+    ax.barh([r[0] for r in rows], [r[2] for r in rows], color=colors, height=0.66)
+    most = max(r[2] for r in rows)
+    for y, (_, level, count, _) in enumerate(rows):
+        ax.text(count + most * 0.012, y, f"{count:,} · Level {level}", va="center", color=INK)
+    ax.set_xlabel("accesses counted by CMR", color=MUTED)
+    ax.set_xlim(0, most * 1.25)
+    ax.xaxis.set_major_formatter(lambda v, _: f"{v / 1000:g}k")
+    _axes_style(ax)
+    legend = [
+        Patch(facecolor=STRONG, label="Level 1, or a collocation index or matchup file"),
+        Patch(facecolor=OTHER, label="Other Level 2 and Level 3 products"),
+    ]
+    ax.legend(handles=legend, loc="lower right", frameon=False, labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+    return path
+
+
 def main() -> None:
     logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # Inter is often not installed where this runs
     OUT.mkdir(parents=True, exist_ok=True)
     with plt.rc_context(STYLE):
-        for draw, name in ((grades, "grades"), (blockers, "blockers"), (use, "use-share")):
+        for draw, name in ((grades, "grades"), (blockers, "blockers"), (use, "use-share"), (top, "top-accessed")):
             print(draw(OUT / f"{name}.svg"))
 
 

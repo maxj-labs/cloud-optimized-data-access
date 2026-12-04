@@ -26,7 +26,7 @@ npm run export     # slides.pdf, needs `npx playwright install chromium` once
 | File | What |
 |---|---|
 | `slides.md` | Every slide, with speaker notes in HTML comments. The notes say which file each number comes from. |
-| `scripts/figures.py` | Draws the three figures. The numbers are written out at the top, each with its source. |
+| `scripts/figures.py` | Draws the four figures. The numbers are written out at the top, each with its source. |
 | `public/figures/` | The figures the script writes. |
 | `styles/index.css` | The look. The first part is a copy of `../coda-presentation/styles/index.css`; the rules at the end size tables, titles and figures. |
 | `components/Figure.vue` | An image from `public/`. A copy of the one in `../coda-presentation/`. |
