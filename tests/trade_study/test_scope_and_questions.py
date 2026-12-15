@@ -43,8 +43,8 @@ def test_status_lists_every_arm_dataset_workload_and_metric():
 
 
 def test_a_proposed_arm_is_refused_with_what_it_needs(world):
-    with pytest.raises(SystemExit, match="proposed.*HDF5 2.2.0"):
-        make_arm("ros3", *world)
+    with pytest.raises(SystemExit, match="proposed.*h5coro as a dependency"):
+        make_arm("h5coro", *world)
 
 
 def test_transport_is_checked_per_dataset():

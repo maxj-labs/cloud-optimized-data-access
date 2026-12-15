@@ -66,6 +66,7 @@ class Arm:
     chunk_id_reason: str | None = None  # why ``locate`` is not a step of its own
     manifest_reason: str | None = None  # why ``open`` loads no index
     first_value_only = False  # set by a first-byte trial: set up for the question, read one value
+    counts_requests = True  # False when the arm's requests cannot be seen: its rows then carry no network floor
 
     def __init__(self, dataset: Dataset, payload: dict[str, Any], settings: dict[str, Any] | None = None) -> None:
         self.dataset, self.payload = dataset, payload
@@ -254,6 +255,13 @@ class TunedH5py(Arm):
             "paged": self.paged,
         }
 
+    def _submit(self, observation: int, h5_spec: dict[str, Any], selection: Selection) -> Any:
+        """Hand one granule to a worker process."""
+        path = self._path(observation)
+        return self._pool.submit(
+            _tuned_worker, self.store_spec, path, self.block_size, self.page_buf_size, self.paged, h5_spec, selection
+        )
+
     def _uses_workers(self, observations: list[int]) -> bool:
         return len(observations) > 1 and self._pool is not None
 
@@ -271,14 +279,7 @@ class TunedH5py(Arm):
         if not self._uses_workers(observations):
             return _stack(names, [h5.read_selection(self._handle(o), h5_spec, selection) for o in observations])
         # granules already open here are read here, alongside the workers
-        in_workers = {
-            o: self._pool.submit(
-                _tuned_worker,
-                self.store_spec, self._path(o), self.block_size, self.page_buf_size, self.paged, h5_spec, selection,
-            )
-            for o in observations
-            if o not in self._handles
-        }  # fmt: skip
+        in_workers = {o: self._submit(o, h5_spec, selection) for o in observations if o not in self._handles}
         per_granule = {
             o: h5.read_selection(self._handles[o][0], h5_spec, selection) for o in observations if o not in in_workers
         }
@@ -301,6 +302,84 @@ class TunedH5py(Arm):
             self._pool = None
         for handle, _, _ in self._handles.values():
             handle.close()
+
+
+# --- libhdf5 reading S3 itself ------------------------------------------------------
+
+
+def ros3_available() -> bool:
+    """True when this h5py's HDF5 has the S3 driver. The PyPI wheel's does not."""
+    return "ros3" in h5py.registered_drivers()
+
+
+def _ros3_open(store_spec: dict[str, Any], path: str, **options: Any) -> h5py.File:
+    """Open one object with HDF5's read-only S3 driver. With no credentials in
+    the spec the driver looks in the environment and falls back to anonymous."""
+    if store_spec["kind"] != "s3":
+        raise NotImplementedError("the ros3 arm reads s3:// objects only: run it with --transport s3")
+    prefix = (store_spec.get("prefix") or "").strip("/")
+    key = f"{prefix}/{path}" if prefix else path
+    credentials = store_spec.get("credentials")
+    if credentials:
+        options.update(
+            secret_id=credentials["accessKeyId"].encode(),
+            secret_key=credentials["secretAccessKey"].encode(),
+            session_token=credentials["sessionToken"].encode(),
+        )
+    return h5py.File(
+        f"s3://{store_spec['bucket']}/{key}", "r", driver="ros3", aws_region=store_spec["region"].encode(), **options
+    )
+
+
+def _ros3_worker(
+    store_spec: dict[str, Any], path: str, h5_spec: dict[str, Any], selection: Selection
+) -> tuple[np.datetime64, list[np.ndarray], dict[str, Any]]:
+    """Read one granule in a worker process. The driver's requests cannot be counted."""
+    with _ros3_open(store_spec, path) as handle:
+        when, values = h5.read_selection(handle, h5_spec, selection)
+    return when, values, empty_counts()
+
+
+class Ros3(TunedH5py):
+    """h5py with HDF5's own S3 driver in place of the block reader, on the
+    block cache HDF5 2.2.0 added: 16 MiB blocks in a 128 MiB cache, the
+    library's defaults, because h5py 3.16.0 has no call to change them. The
+    same process layout as the tuned arm, so the two differ only in who
+    fetches the bytes. Needs an h5py built against HDF5 2.2.0 or later with
+    the driver; see the README."""
+
+    name = "ros3"
+    counts_requests = False
+
+    def _handle(self, observation: int) -> h5py.File:
+        if observation not in self._handles:
+            handle = _ros3_open(self.store_spec, self._path(observation))
+            if h5.is_paged(handle):
+                handle.close()
+                handle = _ros3_open(self.store_spec, self._path(observation), page_buf_size=self.page_buf_size)
+                self.paged = True
+            self._handles[observation] = (handle, None, None)
+        return self._handles[observation][0]
+
+    def open(self, observations: list[int]) -> None:
+        if not ros3_available():
+            raise RuntimeError(
+                f"this h5py (HDF5 {h5py.version.hdf5_version}) has no ros3 driver: "
+                "the arm needs an h5py built against HDF5 2.2.0 or later with it"
+            )
+        super().open(observations)
+        del self.settings["block_size"]  # the tuned arm's block reader is not in use
+        self.settings.update(
+            driver="ros3",
+            hdf5_version=h5py.version.hdf5_version,
+            block_cache="library defaults (16 MiB blocks, 128 MiB cache)",
+        )
+
+    def _submit(self, observation: int, h5_spec: dict[str, Any], selection: Selection) -> Any:
+        return self._pool.submit(_ros3_worker, self.store_spec, self._path(observation), h5_spec, selection)
+
+    def counts(self) -> dict[str, Any] | None:
+        return None  # libhdf5 makes the requests: nothing here sees them
 
 
 # --- the whole file into memory, then HDF5 from memory ------------------------------
@@ -437,4 +516,6 @@ class VirtualDmrpp(VirtualIcechunk):
     source = "dmrpp"
 
 
-ARM_CLASSES: dict[str, type[Arm]] = {a.name: a for a in (UserStack, TunedH5py, Download, VirtualIcechunk, VirtualDmrpp)}
+ARM_CLASSES: dict[str, type[Arm]] = {
+    a.name: a for a in (UserStack, TunedH5py, Ros3, Download, VirtualIcechunk, VirtualDmrpp)
+}

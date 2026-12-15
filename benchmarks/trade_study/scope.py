@@ -38,9 +38,9 @@ ARMS: tuple[ArmInfo, ...] = (
             "h5coro as a dependency (it is not in uv.lock) and an arm written with its authors"),
     ArmInfo("sliderule_h5p", 1, "C++ H5Coro via SlideRule", "h5p endpoint, server side in us-west-2", "proposed", "Its authors (to ask)",
             "a SlideRule deployment that can read the benchmark granules"),
-    ArmInfo("ros3", 1, "HDF5 2.2.0 ROS3 block cache", "libhdf5 reading S3 directly", "proposed", "Its authors (to ask)",
-            "an h5py built against HDF5 2.2.0 (released 2026-07-29), where the block cache arrived: conda-forge has one (h5py 3.16.0, linux-64, py312, hdf5 >=2.2.0); "
-            "the PyPI wheel in uv.lock bundles HDF5 2.0.0 and registers no ros3 driver"),
+    ArmInfo("ros3", 1, "HDF5 2.2.0 ROS3 block cache", "libhdf5 reading S3 directly, the tuned arm's process layout", "first-cut", "Its authors (to ask)",
+            "review by its authors; an h5py built against HDF5 2.2.0 or later with the ros3 driver (conda-forge has one; the PyPI wheel in uv.lock bundles HDF5 2.0.0 without it); "
+            "s3 transport only; block size and cache size are the library defaults because h5py 3.16.0 cannot set them; requests are not counted"),
     ArmInfo("virtual_dmrpp", 1, "Virtual store from DMR++", "Same store, built from OPeNDAP's existing index", "first-cut", "OPeNDAP",
             "review by OPeNDAP; TEMPO only (GOES-19 has no sidecars); built with VirtualiZarr's DMR++ parser into a local Icechunk store"),
     ArmInfo("superchunks", 2, "Superchunks / buffer chunks", "Small chunks grouped into fewer, larger reads", "analysis", "To decide",

@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 
 from benchmarks.trade_study import legacy
+from benchmarks.trade_study.arms import ARM_CLASSES
 from benchmarks.trade_study.counters import STATIC_MINIMUM
 from benchmarks.trade_study.gate import PASSING
 
@@ -77,6 +78,8 @@ def _cell(key: tuple, group: pd.DataFrame) -> dict[str, Any]:
     seconds = pd.to_numeric(group[headline(cell["measure"])], errors="coerce")
     cell["min_s"], cell["max_s"] = float(seconds.min()), float(seconds.max())
     median = cell[headline(cell["measure"])]
+    if not getattr(ARM_CLASSES.get(cell["arm"]), "counts_requests", True):
+        cell["floor_seconds"] = None  # the floor is built from round trips, which this arm cannot report
     cell["floor_ratio"] = median / cell["floor_seconds"] if cell["floor_seconds"] else None
     first = group.iloc[0]
     for name in CONSTANTS:

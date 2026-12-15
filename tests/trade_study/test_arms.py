@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from benchmarks.trade_study.arms import ARM_CLASSES, Result
+from benchmarks.trade_study.arms import ARM_CLASSES, Result, _ros3_open, ros3_available
 from benchmarks.trade_study.gate import compare
 from benchmarks.trade_study.questions import Case
 from benchmarks.trade_study.trial import Row, answer, price, run_trial, serial_round_trips
@@ -34,6 +34,24 @@ def read(name, dataset, payload, case, settings=None):
         return arm.read(observations, selection)
     finally:
         arm.close()
+
+
+# --- the ros3 arm needs an HDF5 the locked wheel does not have ------------------------
+
+
+@pytest.mark.skipif(ros3_available(), reason="this h5py has the ros3 driver")
+def test_ros3_says_what_it_needs_when_the_driver_is_missing(world):
+    dataset, payload = world
+    arm = ARM_CLASSES["ros3"](dataset, payload)
+    arm.authenticate()
+    with pytest.raises(RuntimeError, match="no ros3 driver.*HDF5 2.2.0"):
+        arm.open([0])
+    arm.close()
+
+
+def test_ros3_reads_s3_objects_only():
+    with pytest.raises(NotImplementedError, match="--transport s3"):
+        _ros3_open({"kind": "http", "base_url": "https://example.invalid"}, "a/b.nc")
 
 
 # --- every arm returns the same values --------------------------------------------

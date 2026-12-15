@@ -97,7 +97,7 @@ from `scope.py`.
 | Virtual store | `virtual_icechunk` | Icechunk references to the original chunks | built | Icechunk maintainers |  |
 | Python h5coro | `h5coro` | SlideRule's cloud-optimized reader, client side | proposed | Its authors (to ask) | h5coro as a dependency (it is not in uv.lock) and an arm written with its authors |
 | C++ H5Coro via SlideRule | `sliderule_h5p` | h5p endpoint, server side in us-west-2 | proposed | Its authors (to ask) | a SlideRule deployment that can read the benchmark granules |
-| HDF5 2.2.0 ROS3 block cache | `ros3` | libhdf5 reading S3 directly | proposed | Its authors (to ask) | an h5py built against HDF5 2.2.0 (released 2026-07-29), where the block cache arrived: conda-forge has one (h5py 3.16.0, linux-64, py312, hdf5 >=2.2.0); the PyPI wheel in uv.lock bundles HDF5 2.0.0 and registers no ros3 driver |
+| HDF5 2.2.0 ROS3 block cache | `ros3` | libhdf5 reading S3 directly, the tuned arm's process layout | first-cut | Its authors (to ask) | review by its authors; an h5py built against HDF5 2.2.0 or later with the ros3 driver (conda-forge has one; the PyPI wheel in uv.lock bundles HDF5 2.0.0 without it); s3 transport only; block size and cache size are the library defaults because h5py 3.16.0 cannot set them; requests are not counted |
 | Virtual store from DMR++ | `virtual_dmrpp` | Same store, built from OPeNDAP's existing index | first-cut | OPeNDAP | review by OPeNDAP; TEMPO only (GOES-19 has no sidecars); built with VirtualiZarr's DMR++ parser into a local Icechunk store |
 
 ### Section 2: Server side
@@ -255,12 +255,52 @@ TEMPO granules are about 0.7 GB. `session --measures first_byte` and a
 short `--arms` list keep an out-of-region run from pulling many gigabytes
 through the distribution endpoint.
 
+## The `ros3` arm needs its own environment
+
+The arm reads S3 through libhdf5's read-only S3 driver and the block cache
+that arrived in HDF5 2.2.0 (released 2026-07-29). The h5py wheel in
+`uv.lock` (3.16.0) bundles HDF5 2.0.0 and has no `ros3` driver, so
+`uv sync` cannot run the arm; it stops and says so. conda-forge publishes
+h5py 3.16.0 built against HDF5 2.2.0 with the driver. One way to get an
+environment with that h5py and every other package at its locked version:
+
+```sh
+mamba create -n coda-ros3 -c conda-forge python=3.12 "hdf5>=2.2.0" h5py uv
+mamba activate coda-ros3
+uv export --frozen --no-hashes --no-emit-package h5py --no-emit-package numpy -o /tmp/req.txt
+uv pip install --no-deps -r /tmp/req.txt
+run="python -m benchmarks.trade_study.run"
+$run gate    --dataset goes19 --window 1h --arms tuned_h5py,ros3,user_stack,download,virtual_icechunk
+$run session --dataset goes19 --window 1h --arms user_stack,tuned_h5py,ros3,download,virtual_icechunk --run-id <id> --yes
+```
+
+In that environment every arm runs on HDF5 2.2.0, the tuned arm included,
+so its rows are not pooled with runs made from `uv sync`. First cut:
+
+- s3 transport only (the driver signs S3 requests itself; it does not take
+  an Earthdata bearer token, so TEMPO over `--transport https` is out);
+- h5py 3.16.0 has no call for `H5Pset_fapl_ros3_block_caching`, so block
+  size and cache size stay at the library's defaults;
+- libhdf5 makes the requests, so the arm's rows have no request count, no
+  bytes requested and no network floor;
+- the driver's authors have not reviewed it.
+
+A first run from a workstation, out of region, is in
+`results/trade_study/goes19-1h-2026-12-15-workstation-hdf5-2.2/` (3
+repetitions). On these 25 MB GOES-19 granules the arm is no faster than
+the tuned arm: 6.5 s against 5.3 s for a 100 km box over six granules, and
+1.2 s against 0.85 s to the first value. A 16 MiB block is most of a file
+this size, so the driver moved every byte of each granule (154 MB for the
+box, where the tuned arm moved 101 MB). The granules are not paged, so
+this run says nothing about paged files, larger files or a read in region.
+
 ## Arm settings
 
 | Arm | Defaults | Source | Tuning factors (`--settings`, `session --variants`) |
 |---|---|---|---|
 | `user_stack` | Whatever the libraries default to; fsspec's read-ahead cache fetches a block per HDF5 metadata read | The earthaccess documentation | none: it is deliberately untuned |
 | `tuned_h5py` | 8 MiB block reader; one process per granule, 8 at a time; 16 MiB page buffer on paged files only | The NSIDC cloud-optimized HDF5 study (Lopez, Barrett, Jelenak, Lee, 2025) | `block_size`, `max_workers`, `page_buf_size` |
+| `ros3` | libhdf5's own S3 driver with the block cache HDF5 2.2.0 added (16 MiB blocks, 128 MiB cache: the library's defaults); the tuned arm's process layout | To review with the driver's authors | `max_workers`, `page_buf_size`; block and cache size cannot be set from h5py 3.16.0 |
 | `download` | One HEAD, then 16 MiB ranges with 16 in flight; granules one at a time | — | `part_bytes`, `concurrency` |
 | `virtual_icechunk`, `virtual_dmrpp` | zarr-python's and Icechunk's defaults | — | `zarr_concurrency` (outstanding chunk requests, default 10), `icechunk_concurrency`, `icechunk_decodes`, `zarrs_pipeline` (decode in Rust, in parallel) |
 
@@ -433,12 +473,6 @@ bytes. The limits, which hold for any layout:
 - **h5coro (Python)** and **SlideRule `h5p`**: not attempted; each should be
   written with its authors, who have not been asked yet, and h5coro is not a
   dependency.
-- **HDF5 2.2.0 ROS3 block cache**: the block cache arrived in HDF5 2.2.0
-  (released 2026-07-29). The h5py wheel this repository locks (3.16.0)
-  bundles HDF5 2.0.0 and registers no `ros3` driver, so it cannot be tried
-  from PyPI. conda-forge publishes h5py 3.16.0 built against HDF5 ≥ 2.2.0
-  (linux-64, Python 3.12); the arm needs that environment, best created on
-  the EC2 host. Whether h5py exposes the cache's settings is still untested.
 - **Virtual store from DMR++ in a shared location**: the first cut writes
   to local disk. It has not been reviewed by OPeNDAP, and GOES-19 has no
   sidecars.

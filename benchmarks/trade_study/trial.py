@@ -210,9 +210,11 @@ def _record_requests(row: Row, arm: Arm, observations: list[int], selection: Any
     row.requests_by_method = counts.get("requests_by_method", {})
 
 
-def _record_floor(row: Row, probes: dict[str, Any] | None, n_observations: int) -> None:
+def _record_floor(row: Row, arm: Arm, probes: dict[str, Any] | None, n_observations: int) -> None:
     if not (probes and probes.get("rtt_ms_median") and probes.get("bandwidth_mb_s")):
         return
+    if not arm.counts_requests:
+        return  # the floor is built from round trips, and this arm's requests cannot be seen
     row.rtt_ms_median, row.bandwidth_mb_s = probes["rtt_ms_median"], probes["bandwidth_mb_s"]
     # a static bound counts uncompressed chunk bytes; the floor wants bytes on the wire
     wire_bytes = row.net_rx_bytes if row.request_count_kind == STATIC_MINIMUM else (row.bytes_requested or 0)
@@ -286,7 +288,7 @@ def run_trial(
         row.net_rx_bytes = net_rx_bytes() - rx_before
         row.answer_checksum = float(np.nansum([np.nansum(mean) for mean in means.values()]))
         _record_requests(row, arm, read_observations, read_selection)
-        _record_floor(row, probes, len(read_observations))
+        _record_floor(row, arm, probes, len(read_observations))
         price(row, instance_rate_usd_h)
         if warm:
             warm_start = now()
